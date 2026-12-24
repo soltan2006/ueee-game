@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>УЭЭЭЭЭ — Бей по башке</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Предупреждение если открыто через file:// -->
+  <div id="fileWarn">
+    ⚠️ Не открывай двойным кликом по index.html!<br>
+    Зелёный фон не уберётся из-за защиты браузера.<br>
+    Запусти через VS Code Live Server или <code>python -m http.server 8000</code>.
+  </div>
+
+  <!-- Меню -->
+  <div id="menu" class="screen active">
+    <h1>УЭЭЭЭЭ</h1>
+    <p>Успей ударить молотком, пока он вылез.<br>Промахнулся — проиграл!</p>
+    <button id="startBtn">СТАРТ</button>
+  </div>
+
+  <!-- Игра: 6 лунок -->
+  <div id="game" class="screen">
+    <div id="hud">
+      <span id="modeLabel">Лёгкий</span>
+      <span id="hitsLabel">0 / 6</span>
+      <span id="timerLabel">15.0</span>
+    </div>
+
+    <div id="grid">
+      <div class="hole" data-slot="0"><canvas class="slot-canvas"></canvas><div class="hole-rim"></div></div>
+      <div class="hole" data-slot="1"><canvas class="slot-canvas"></canvas><div class="hole-rim"></div></div>
+      <div class="hole" data-slot="2"><canvas class="slot-canvas"></canvas><div class="hole-rim"></div></div>
+      <div class="hole" data-slot="3"><canvas class="slot-canvas"></canvas><div class="hole-rim"></div></div>
+      <div class="hole" data-slot="4"><canvas class="slot-canvas"></canvas><div class="hole-rim"></div></div>
+      <div class="hole" data-slot="5"><canvas class="slot-canvas"></canvas><div class="hole-rim"></div></div>
+    </div>
+
+    <div id="hitWord">УЭЭЭЭЭ!</div>
+    <div id="hammer">
+      <svg viewBox="0 0 100 140" width="90" height="126">
+        <rect x="42" y="45" width="16" height="90" rx="6" fill="#8B5A2B" stroke="#3e2712" stroke-width="4"/>
+        <rect x="10" y="10" width="80" height="42" rx="10" fill="#d63b2f" stroke="#5a120c" stroke-width="5"/>
+        <rect x="18" y="18" width="20" height="26" rx="4" fill="#ff7b6b" opacity="0.6"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Переход с энергетиком -->
+  <div id="transition" class="screen">
+    <canvas id="energyCanvas"></canvas>
+    <video id="energyVideo" src="assets/energy.mp4" muted playsinline loop style="display:none"></video>
+    <div id="energyCaption">«У меня энергетик вообщето есть»</div>
+  </div>
+
+  <!-- Победа / поражение -->
+  <div id="modal" class="screen">
+    <img id="modalImg" src="assets/puke.jpg" alt="">
+    <h2 id="modalText"></h2>
+    <button id="restartBtn">ЕЩЁ РАЗ</button>
+  </div>
+
+  <!-- Скрытые видео для хромакея -->
+  <video id="ueeVideo" src="assets/uee.mp4" muted loop playsinline crossorigin="anonymous" style="display:none"></video>
+
+  <script src="game.js"></script>
+</body>
+</html>
