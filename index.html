@@ -8,21 +8,17 @@
 </head>
 <body>
 
-  <!-- Предупреждение если открыто через file:// -->
   <div id="fileWarn">
     ⚠️ Не открывай двойным кликом по index.html!<br>
-    Зелёный фон не уберётся из-за защиты браузера.<br>
-    Запусти через VS Code Live Server или <code>python -m http.server 8000</code>.
+    Запусти через Live Server или GitHub Pages.
   </div>
 
-  <!-- Меню -->
   <div id="menu" class="screen active">
     <h1>УЭЭЭЭЭ</h1>
     <p>Успей ударить молотком, пока он вылез.<br>Промахнулся — проиграл!</p>
     <button id="startBtn">СТАРТ</button>
   </div>
 
-  <!-- Игра: 6 лунок -->
   <div id="game" class="screen">
     <div id="hud">
       <span id="modeLabel">Лёгкий</span>
@@ -49,22 +45,20 @@
     </div>
   </div>
 
-  <!-- Переход с энергетиком -->
   <div id="transition" class="screen">
     <canvas id="energyCanvas"></canvas>
-    <video id="energyVideo" src="assets/energy.mp4" muted playsinline loop style="display:none"></video>
     <div id="energyCaption">«У меня энергетик вообщето есть»</div>
   </div>
 
-  <!-- Победа / поражение -->
   <div id="modal" class="screen">
     <img id="modalImg" src="assets/puke.jpg" alt="">
     <h2 id="modalText"></h2>
     <button id="restartBtn">ЕЩЁ РАЗ</button>
   </div>
 
-  <!-- Скрытые видео для хромакея -->
-  <video id="ueeVideo" src="assets/uee.mp4" muted loop playsinline crossorigin="anonymous" style="display:none"></video>
+  <!-- Видео НЕ muted и НЕ display:none -->
+  <video id="ueeVideo" class="hidden-media" src="assets/uee.mp4" loop playsinline preload="auto"></video>
+  <video id="energyVideo" class="hidden-media" src="assets/energy.mp4" playsinline preload="auto"></video>
 
   <script src="game.js"></script>
 </body>
