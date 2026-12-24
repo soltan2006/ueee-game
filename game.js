@@ -1,30 +1,34 @@
-// Если открыто как file:// — предупреждаем, т.к. Canvas-хромакей заблокируется
 if (location.protocol === 'file:') {
   document.body.classList.add('file-protocol');
 }
 
 const $ = id => document.getElementById(id);
+const ueeVideo = $('ueeVideo');
+const energyVideo = $('energyVideo');
 
-// ====== НАСТРОЙКИ КАДРИРОВАНИЯ ВИДЕО ======
-// uee.mp4 снят в полный рост — приближаем к голове/груди.
-// Если голова не попадает в лунку — меняй zoom и offsetY.
+// ====== НАСТРОЙКА КАДРА ======
+// zoom: 1 — всё видео целиком, 3+ — крупный план.
+// focusX: 0.5 — центр по ширине.
+// focusY: 0.16 — примерно голова (0 = верх, 0.5 = центр, 1 = низ).
+// Если в лунке видно туловище/ноги вместо лица — уменьшай focusY (например 0.10),
+// если лицо слишком обрезано — увеличивай до 0.20–0.25.
 const UEE_CROP = {
-  zoom: 2.6,       // увеличение (1 = всё видео целиком, 3 = только голова/торс)
-  offsetX: 0.0,    // сдвиг по X в долях (-0.5 .. 0.5)
-  offsetY: -0.22   // сдвиг вверх (отрицательное — поднимаем кадр к голове)
+  zoom: 3.1,
+  focusX: 0.5,
+  focusY: 0.16
 };
 
 const ENERGY_CROP = {
-  zoom: 1.8,
-  offsetX: 0.0,
-  offsetY: -0.1
+  zoom: 2.2,
+  focusX: 0.5,
+  focusY: 0.20
 };
 
-// ====== ЭТАПЫ (по 6 попаданий) ======
+// ====== ЭТАПЫ ======
 const stages = [
-  { mode: 'Лёгкий',  hits: 6, time: 15000, popTime: 1600, pauseTime: 900 },
-  { mode: 'Средний', hits: 6, time: 12000, popTime: 1100, pauseTime: 650 },
-  { mode: 'Хардкор', hits: 6, time: 9000,  popTime: 750,  pauseTime: 420 }
+  { mode: 'Лёгкий',  hits: 6, time: 18000, popTime: 2200, pauseTime: 1100 },
+  { mode: 'Средний', hits: 6, time: 14000, popTime: 1400, pauseTime: 800 },
+  { mode: 'Хардкор', hits: 6, time: 10000, popTime: 900,  pauseTime: 500 }
 ];
 
 let stageIndex = 0;
@@ -37,9 +41,12 @@ let stageEndTime = 0;
 let playing = false;
 let currentAudio = null;
 
-// ====== АУДИО ======
+// ====== ЗВУК ======
 function playSound(src, onEnded) {
-  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+  }
   currentAudio = new Audio(src);
   currentAudio.play().catch(() => {});
   if (onEnded) currentAudio.onended = onEnded;
@@ -51,7 +58,6 @@ function showScreen(id) {
 }
 
 // ====== ХРОМАКЕЙ ======
-const ueeVideo = $('ueeVideo');
 const offCanvas = document.createElement('canvas');
 const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
 const slotCanvases = [...document.querySelectorAll('.slot-canvas')];
@@ -62,43 +68,48 @@ function applyChromaKey(ctx, w, h) {
     const frame = ctx.getImageData(0, 0, w, h);
     const d = frame.data;
     for (let i = 0; i < d.length; i += 4) {
-      const r = d[i], g = d[i+1], b = d[i+2];
-      // Убираем зелёный фон (включая тёмно-зелёный и яркий)
-      if (g > 75 && g > r * 1.22 && g > b * 1.22) {
-        d[i+3] = 0;
-      } else if (g > r * 1.12 && g > b * 1.12 && g > 110) {
-        // подавляем зелёную кайму по краям
-        d[i+1] = Math.max(r, b);
+      const r = d[i];
+      const g = d[i + 1];
+      const b = d[i + 2];
+
+      // Ярко-зелёный и тёмно-зелёный фон
+      if (g > 80 && g > r * 1.22 && g > b * 1.22) {
+        d[i + 3] = 0;
+      } else if (g > r * 1.10 && g > b * 1.10 && g > 100) {
+        // Подавляем зелёную кайму
+        d[i + 1] = Math.max(r, b);
       }
     }
     ctx.putImageData(frame, 0, 0);
   } catch (e) {
-    // Если открыто через file:// — getImageData запрещён
-    console.warn('Chroma key blocked (open via local server):', e);
+    console.warn('Chroma key blocked (нужен http/https):', e);
   }
 }
 
+// Рисует видео так, чтобы точка (focusX, focusY) была в центре канваса
 function drawCroppedVideo(ctx, video, crop, cw, ch) {
   if (video.readyState < 2) return;
-  const vw = video.videoWidth, vh = video.videoHeight;
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
   if (!vw || !vh) return;
 
   ctx.clearRect(0, 0, cw, ch);
-  ctx.save();
-  // масштабируем под лунку + zoom
+
   const baseScale = Math.max(cw / vw, ch / vh);
   const scale = baseScale * crop.zoom;
-  const dw = vw * scale, dh = vh * scale;
-  const dx = (cw - dw) / 2 + crop.offsetX * cw;
-  const dy = (ch - dh) / 2 + crop.offsetY * ch;
+  const dw = vw * scale;
+  const dh = vh * scale;
+
+  const dx = cw / 2 - crop.focusX * dw;
+  const dy = ch / 2 - crop.focusY * dh;
+
   ctx.drawImage(video, dx, dy, dw, dh);
-  ctx.restore();
 }
 
-// Обрабатываем ueeVideo в offCanvas один раз за кадр
 function updateUeeBuffer() {
   if (ueeVideo.readyState < 2 || !ueeVideo.videoWidth) return;
-  const w = 300, h = 300;
+  const w = 240;
+  const h = 240;
   if (offCanvas.width !== w || offCanvas.height !== h) {
     offCanvas.width = w;
     offCanvas.height = h;
@@ -107,7 +118,6 @@ function updateUeeBuffer() {
   applyChromaKey(offCtx, w, h);
 }
 
-// Отрисовка активной лунки
 function renderSlots() {
   updateUeeBuffer();
 
@@ -117,10 +127,10 @@ function renderSlots() {
       canvas.width = canvas.clientWidth || 150;
       canvas.height = canvas.clientHeight || 150;
     }
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     if (idx === activeSlot && offCanvas.width) {
-      // Рисуем из уже отхромакеенного буфера
       ctx.drawImage(offCanvas, 0, 0, canvas.width, canvas.height);
     }
   });
@@ -128,15 +138,28 @@ function renderSlots() {
   requestAnimationFrame(renderSlots);
 }
 
-// ====== ЛОГИКА ИГРЫ ======
-function startGame() {
-  stageIndex = 0;
-  playing = true;
+// ====== СТАРТ + РАЗБЛОКИРОВКА ЗВУКА ВИДЕО ======
+$('startBtn').addEventListener('click', () => {
+  // Разблокировка звука для обоих видео по жесту пользователя
+  [ueeVideo, energyVideo].forEach(v => {
+    v.muted = false;
+    v.volume = 1;
+    const p = v.play();
+    if (p && p.then) {
+      p.then(() => {
+        v.pause();
+        v.currentTime = 0;
+      }).catch(() => {});
+    }
+  });
+
   playSound('assets/intro.ogg', () => {
+    stageIndex = 0;
     startStage();
   });
-}
+});
 
+// ====== ЭТАП ======
 function startStage() {
   const st = stages[stageIndex];
   hits = 0;
@@ -149,9 +172,6 @@ function startStage() {
   $('timerLabel').textContent = (st.time / 1000).toFixed(1);
 
   showScreen('game');
-
-  ueeVideo.currentTime = 0;
-  ueeVideo.play().catch(() => {});
 
   clearInterval(timerId);
   timerId = setInterval(() => {
@@ -170,6 +190,7 @@ function startStage() {
 function scheduleNextPop() {
   clearTimeout(nextTimeout);
   if (!playing) return;
+
   const st = stages[stageIndex];
   nextTimeout = setTimeout(() => {
     if (!playing) return;
@@ -177,34 +198,50 @@ function scheduleNextPop() {
   }, st.pauseTime);
 }
 
+function clearActiveSlot() {
+  document.querySelectorAll('.hole').forEach(h => h.classList.remove('active'));
+  activeSlot = -1;
+  $('hitWord').classList.remove('show');
+  clearTimeout(popTimeout);
+  ueeVideo.pause();
+}
+
 function spawnTarget() {
   if (!playing) return;
-  const st = stages[stageIndex];
 
-  // выбираем случайную свободную лунку
+  const st = stages[stageIndex];
   let slot;
   do {
     slot = Math.floor(Math.random() * 6);
   } while (slot === activeSlot);
 
   activeSlot = slot;
+
+  const hole = document.querySelector(`.hole[data-slot="${slot}"]`);
+  hole.classList.add('active');
   $('hitWord').classList.add('show');
 
-  // если не успел ударить — промах = поражение
+  // Проигрываем видео с "УЭЭЭЭЭ" со звуком с самого начала
+  ueeVideo.muted = false;
+  ueeVideo.volume = 1;
+  ueeVideo.currentTime = 0;
+  ueeVideo.play().catch(() => {});
+
   clearTimeout(popTimeout);
   popTimeout = setTimeout(() => {
     if (!playing) return;
-    $('hitWord').classList.remove('show');
     playerLose();
   }, st.popTime);
 }
 
 // ====== МОЛОТОК ======
 const hammer = $('hammer');
+
 function moveHammer(x, y) {
   hammer.style.left = (x - 55) + 'px';
   hammer.style.top = (y - 95) + 'px';
 }
+
 window.addEventListener('pointermove', e => moveHammer(e.clientX, e.clientY));
 window.addEventListener('touchmove', e => {
   if (e.touches[0]) moveHammer(e.touches[0].clientX, e.touches[0].clientY);
@@ -215,11 +252,11 @@ function swingHammer() {
   setTimeout(() => hammer.classList.remove('swing'), 110);
 }
 
-// Клик по лунке
 document.querySelectorAll('.hole').forEach(hole => {
   hole.addEventListener('pointerdown', e => {
     if (!playing) return;
     e.preventDefault();
+
     const slot = Number(hole.dataset.slot);
     const st = stages[stageIndex];
 
@@ -227,11 +264,8 @@ document.querySelectorAll('.hole').forEach(hole => {
     swingHammer();
 
     if (slot === activeSlot) {
-      // Попал!
       hits++;
-      activeSlot = -1;
-      clearTimeout(popTimeout);
-      $('hitWord').classList.remove('show');
+      clearActiveSlot();
       $('hitsLabel').textContent = `${hits} / ${st.hits}`;
 
       if (hits >= st.hits) {
@@ -242,7 +276,6 @@ document.querySelectorAll('.hole').forEach(hole => {
         scheduleNextPop();
       }
     } else {
-      // Промах по пустой лунке
       playerLose();
     }
   });
@@ -250,9 +283,9 @@ document.querySelectorAll('.hole').forEach(hole => {
 
 // ====== ПЕРЕХОД МЕЖДУ ЭТАПАМИ ======
 function stagePassed() {
-  clearTimeout(popTimeout);
+  clearActiveSlot();
+  clearInterval(timerId);
   clearTimeout(nextTimeout);
-  activeSlot = -1;
 
   stageIndex++;
   if (stageIndex >= stages.length) {
@@ -260,43 +293,49 @@ function stagePassed() {
     return;
   }
 
-  // Показываем energy.mp4 с хромакеем
   showScreen('transition');
-  const ev = $('energyVideo');
+
   const ec = $('energyCanvas');
   const ectx = ec.getContext('2d', { willReadFrequently: true });
-
   ec.width = 480;
   ec.height = 480;
 
-  ev.currentTime = 0;
-  ev.play().catch(() => {});
+  energyVideo.muted = false;
+  energyVideo.volume = 1;
+  energyVideo.currentTime = 0;
+
+  let transitionEnded = false;
+
+  const endTransition = () => {
+    if (transitionEnded) return;
+    transitionEnded = true;
+    energyVideo.pause();
+    startStage();
+  };
+
+  energyVideo.onended = endTransition;
+
+  energyVideo.play().catch(() => {});
 
   const energyLoop = () => {
-    if (!$('transition').classList.contains('active')) return;
-    if (ev.readyState >= 2 && ev.videoWidth) {
-      drawCroppedVideo(ectx, ev, ENERGY_CROP, ec.width, ec.height);
+    if (transitionEnded) return;
+    if (energyVideo.readyState >= 2 && energyVideo.videoWidth) {
+      drawCroppedVideo(ectx, energyVideo, ENERGY_CROP, ec.width, ec.height);
       applyChromaKey(ectx, ec.width, ec.height);
     }
     requestAnimationFrame(energyLoop);
   };
   energyLoop();
 
-  // Через 3 секунды — следующий этап
-  setTimeout(() => {
-    ev.pause();
-    startStage();
-  }, 3200);
+  // Страховка, если видео не загрузилось или зациклилось
+  setTimeout(endTransition, 4000);
 }
 
 // ====== ПОБЕДА / ПОРАЖЕНИЕ ======
 function playerWin() {
   playing = false;
   clearInterval(timerId);
-  clearTimeout(popTimeout);
-  clearTimeout(nextTimeout);
-  $('hitWord').classList.remove('show');
-  ueeVideo.pause();
+  clearActiveSlot();
 
   $('modalText').textContent = 'ПОБЕДА! УЭЭЭЭЭ';
   showScreen('modal');
@@ -306,28 +345,20 @@ function playerWin() {
 function playerLose() {
   playing = false;
   clearInterval(timerId);
-  clearTimeout(popTimeout);
-  clearTimeout(nextTimeout);
-  $('hitWord').classList.remove('show');
-  ueeVideo.pause();
+  clearActiveSlot();
 
   $('modalText').textContent = 'ПРОМАХ! А ТЫ ШЛЮХА!';
   showScreen('modal');
   playSound('assets/shluha.ogg');
 }
 
-// ====== КНОПКИ ======
-$('startBtn').addEventListener('click', startGame);
-
 $('restartBtn').addEventListener('click', () => {
   if (currentAudio) currentAudio.pause();
   playing = false;
-  activeSlot = -1;
+  clearActiveSlot();
   clearInterval(timerId);
-  clearTimeout(popTimeout);
   clearTimeout(nextTimeout);
   showScreen('menu');
 });
 
-// Запуск отрисовки лунок
 renderSlots();
