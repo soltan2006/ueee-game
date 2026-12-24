@@ -7,21 +7,18 @@ const ueeVideo = $('ueeVideo');
 const energyVideo = $('energyVideo');
 
 // ====== НАСТРОЙКА КАДРА ======
-// zoom: 1 — всё видео целиком, 3+ — крупный план.
-// focusX: 0.5 — центр по ширине.
-// focusY: 0.16 — примерно голова (0 = верх, 0.5 = центр, 1 = низ).
-// Если в лунке видно туловище/ноги вместо лица — уменьшай focusY (например 0.10),
-// если лицо слишком обрезано — увеличивай до 0.20–0.25.
+// focusY: БОЛЬШЕ значение = персонаж поднимается ВЫШЕ в кадре.
+// zoom: МЕНЬШЕ значение = видно больше вокруг (лицо меньше, влезает целиком).
 const UEE_CROP = {
-  zoom: 3.1,
+  zoom: 2.5,
   focusX: 0.5,
-  focusY: 0.16
+  focusY: 0.28   // было 0.16 — подняли голову выше
 };
 
 const ENERGY_CROP = {
-  zoom: 2.2,
+  zoom: 1.8,
   focusX: 0.5,
-  focusY: 0.20
+  focusY: 0.36   // было 0.20 — теперь лицо будет по центру, а не внизу
 };
 
 // ====== ЭТАПЫ ======
@@ -72,11 +69,9 @@ function applyChromaKey(ctx, w, h) {
       const g = d[i + 1];
       const b = d[i + 2];
 
-      // Ярко-зелёный и тёмно-зелёный фон
       if (g > 80 && g > r * 1.22 && g > b * 1.22) {
         d[i + 3] = 0;
       } else if (g > r * 1.10 && g > b * 1.10 && g > 100) {
-        // Подавляем зелёную кайму
         d[i + 1] = Math.max(r, b);
       }
     }
@@ -86,7 +81,6 @@ function applyChromaKey(ctx, w, h) {
   }
 }
 
-// Рисует видео так, чтобы точка (focusX, focusY) была в центре канваса
 function drawCroppedVideo(ctx, video, crop, cw, ch) {
   if (video.readyState < 2) return;
   const vw = video.videoWidth;
@@ -138,9 +132,8 @@ function renderSlots() {
   requestAnimationFrame(renderSlots);
 }
 
-// ====== СТАРТ + РАЗБЛОКИРОВКА ЗВУКА ВИДЕО ======
+// ====== СТАРТ ======
 $('startBtn').addEventListener('click', () => {
-  // Разблокировка звука для обоих видео по жесту пользователя
   [ueeVideo, energyVideo].forEach(v => {
     v.muted = false;
     v.volume = 1;
@@ -221,7 +214,6 @@ function spawnTarget() {
   hole.classList.add('active');
   $('hitWord').classList.add('show');
 
-  // Проигрываем видео с "УЭЭЭЭЭ" со звуком с самого начала
   ueeVideo.muted = false;
   ueeVideo.volume = 1;
   ueeVideo.currentTime = 0;
@@ -327,7 +319,6 @@ function stagePassed() {
   };
   energyLoop();
 
-  // Страховка, если видео не загрузилось или зациклилось
   setTimeout(endTransition, 4000);
 }
 
