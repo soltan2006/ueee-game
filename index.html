@@ -9,21 +9,23 @@
 <body>
 
   <div id="fileWarn">
-    ⚠️ Не открывай двойным кликом по index.html!<br>
-    Запусти через Live Server или GitHub Pages.
+    ⚠️ Не открывай index.html двойным кликом!<br>
+    Зелёный фон не уберётся. Запусти через Live Server или GitHub Pages.
   </div>
 
+  <!-- Меню -->
   <div id="menu" class="screen active">
     <h1>УЭЭЭЭЭ</h1>
     <p>Успей ударить молотком, пока он вылез.<br>Промахнулся — проиграл!</p>
     <button id="startBtn">СТАРТ</button>
   </div>
 
+  <!-- Игровой экран: 6 лунок -->
   <div id="game" class="screen">
     <div id="hud">
       <span id="modeLabel">Лёгкий</span>
       <span id="hitsLabel">0 / 6</span>
-      <span id="timerLabel">15.0</span>
+      <span id="timerLabel">18.0</span>
     </div>
 
     <div id="grid">
@@ -36,6 +38,7 @@
     </div>
 
     <div id="hitWord">УЭЭЭЭЭ!</div>
+
     <div id="hammer">
       <svg viewBox="0 0 100 140" width="90" height="126">
         <rect x="42" y="45" width="16" height="90" rx="6" fill="#8B5A2B" stroke="#3e2712" stroke-width="4"/>
@@ -45,18 +48,20 @@
     </div>
   </div>
 
+  <!-- Переход с энергетиком -->
   <div id="transition" class="screen">
     <canvas id="energyCanvas"></canvas>
     <div id="energyCaption">«У меня энергетик вообщето есть»</div>
   </div>
 
+  <!-- Победа / поражение -->
   <div id="modal" class="screen">
-    <img id="modalImg" src="assets/puke.jpg" alt="">
+    <img id="modalImg" src="assets/puke.jpg" alt="puke">
     <h2 id="modalText"></h2>
     <button id="restartBtn">ЕЩЁ РАЗ</button>
   </div>
 
-  <!-- Видео НЕ muted и НЕ display:none -->
+  <!-- Видео специально НЕ display:none и НЕ muted, иначе мобильные браузеры не дают звук -->
   <video id="ueeVideo" class="hidden-media" src="assets/uee.mp4" loop playsinline preload="auto"></video>
   <video id="energyVideo" class="hidden-media" src="assets/energy.mp4" playsinline preload="auto"></video>
 
